@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}RapidResponse EMS — Ambulance Dispatch{% endblock %}
+{% block public %}
+<header class="hero">
+  <span class="brand-mark">✚</span>
+  <h1>RapidResponse <em>EMS</em></h1>
+  <p>Ambulance dispatch and emergency response for Lahore. Report an incident, dispatch the nearest unit, track it to the hospital — minute by minute.</p>
+  <a class="btn" href="{{ url_for('login') }}">Open Dispatch Console →</a>
+  <div class="hero-stats">
+    <div><strong>{{ total }}</strong><span>incidents handled</span></div>
+    <div><strong>{{ active }}</strong><span>active right now</span></div>
+    <div><strong>{{ available }}</strong><span>units available</span></div>
+    <div><strong>{{ beds }}</strong><span>hospital beds open</span></div>
+  </div>
+</header>
+<div class="landing">
+  <div class="grid-3">
+    <div class="card"><h3>🚨 Report in seconds</h3><p class="muted">Caller, location, incident type and priority — a dispatcher logs it and the clock starts immediately.</p></div>
+    <div class="card"><h3>🚑 Dispatch the nearest unit</h3><p class="muted">Live fleet availability, crew on board, and the receiving hospital's open beds — before the wheels move.</p></div>
+    <div class="card"><h3>📍 Track every minute</h3><p class="muted">Reported → dispatched → on scene → en route → completed, with a timestamp at every step and real response-time analytics.</p></div>
+  </div>
+  <div class="card">
+    <h2>Latest incidents</h2>
+    {% if recent %}
+    <div class="table-wrap" style="box-shadow:none;border:none">
+    <table>
+      <thead><tr><th>Ref</th><th>Caller</th><th>Location</th><th>Type</th><th>Priority</th><th>Status</th><th>Reported</th></tr></thead>
+      <tbody>
+      {% for r in recent %}
+        <tr><td><strong>{{ r.ref }}</strong></td><td>{{ r.caller_name }}</td><td>{{ r.location }}</td><td>{{ r.incident_type }}</td><td><span class="pill {{ r.priority }}">{{ r.priority }}</span></td><td><span class="pill {{ r.status }}">{{ STATUS_LABELS[r.status] }}</span></td><td>{{ r.reported_at }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="empty"><strong>No incidents yet</strong>Log in to report the first one.</div>
+    {% endif %}
+    <p class="muted small" style="margin-top:14px">Emergency line: <strong>{{ emergency_number }}</strong> · Staff only — please <a href="{{ url_for('login') }}">log in</a> to use the console.</p>
+  </div>
+</div>
+{% endblock %}

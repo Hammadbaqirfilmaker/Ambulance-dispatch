@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Incidents — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Incidents</h1><p>{{ total }} incident{{ 's' if total != 1 }} · sorted, filtered &amp; paged</p></div>
+  {% if user.role in ('super_admin','admin','dispatcher') %}<a class="btn" href="{{ url_for('incident_new') }}">+ Report incident</a>{% endif %}
+</div>
+<form class="filters" method="get">
+  <input class="search-box" type="search" name="q" placeholder="Search ref, caller, location, area…" value="{{ q }}">
+  <select name="status"><option value="">All statuses</option>{% for s in STATUS_FLOW + ['cancelled'] %}<option value="{{ s }}" {% if status==s %}selected{% endif %}>{{ STATUS_LABELS[s] }}</option>{% endfor %}</select>
+  <select name="priority"><option value="">All priorities</option>{% for p in PRIORITIES %}<option value="{{ p }}" {% if prio==p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+  <select name="type"><option value="">All types</option>{% for t in INCIDENT_TYPES %}<option value="{{ t }}" {% if itype==t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  <select name="sort"><option value="reported_at" {% if sort=='reported_at' %}selected{% endif %}>Newest</option><option value="priority" {% if sort=='priority' %}selected{% endif %}>Priority</option><option value="status" {% if sort=='status' %}selected{% endif %}>Status</option><option value="ref" {% if sort=='ref' %}selected{% endif %}>Reference</option><option value="caller_name" {% if sort=='caller_name' %}selected{% endif %}>Caller</option></select>
+  <select name="dir"><option value="desc" {% if direction=='desc' %}selected{% endif %}>↓ Desc</option><option value="asc" {% if direction=='asc' %}selected{% endif %}>↑ Asc</option></select>
+  <button class="btn secondary" type="submit">Filter</button>
+  {% if q or status or prio or itype %}<a class="btn ghost small" href="{{ url_for('incidents') }}">Clear</a>{% endif %}
+</form>
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Ref</th><th>Caller</th><th>Location</th><th>Type</th><th>Priority</th><th>Status</th><th>Unit</th><th>Hospital</th><th>Reported</th><th></th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td><strong>{{ r.ref }}</strong></td><td>{{ r.caller_name }}<br><span class="muted small">{{ r.caller_phone }}</span></td>
+    <td>{{ r.location }}<br><span class="muted small">{{ r.area }}</span></td>
+    <td>{{ r.incident_type }}</td><td><span class="pill {{ r.priority }}">{{ r.priority }}</span></td>
+    <td><span class="pill {{ r.status }}">{{ STATUS_LABELS[r.status] }}</span></td>
+    <td>{{ r.amb_unit or '—' }}</td><td>{{ r.hosp_name or '—' }}</td><td>{{ r.reported_at }}</td>
+    <td><a href="{{ url_for('incident_detail', incident_id=r.id) }}">Open →</a></td></tr>{% endfor %}
+  </tbody></table></div>
+<div class="pagination">
+  {% if page > 1 %}<a href="{{ url_for('incidents', page=page-1, q=q, status=status, priority=prio, type=itype, sort=sort, dir=direction) }}">← Prev</a>{% endif %}
+  <span class="current">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a href="{{ url_for('incidents', page=page+1, q=q, status=status, priority=prio, type=itype, sort=sort, dir=direction) }}">Next →</a>{% endif %}
+</div>
+{% else %}
+<div class="card"><div class="empty"><strong>No incidents match</strong>Try a different search or filter — or report a new incident.</div></div>
+{% endif %}
+{% endblock %}

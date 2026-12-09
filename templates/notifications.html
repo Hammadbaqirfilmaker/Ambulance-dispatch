@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Notifications — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Notification centre</h1><p>{{ total }} notification{{ 's' if total != 1 }} · dispatch alerts, assignments &amp; incoming patients</p></div>
+  {% if rows %}<form class="inline" method="post" action="{{ url_for('notif_read_all') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn secondary" type="submit">Mark all as read</button>
+  </form>{% endif %}
+</div>
+{% if rows %}
+<div class="card" style="padding:0;overflow:hidden">
+  {% for n in rows %}
+  <div class="notif {% if not n.is_read %}unread{% endif %}">
+    <strong>{{ n.title }}</strong> {% if not n.is_read %}<span class="pill dispatched">new</span>{% endif %}
+    <p class="muted" style="margin:4px 0">{{ n.message }}</p>
+    <span class="small muted">{{ n.created_at }}</span>
+    {% if n.link %} · <a href="{{ n.link }}">Open →</a>{% endif %}
+    {% if not n.is_read %}
+    <form class="inline" method="post" action="{{ url_for('notif_read', notif_id=n.id) }}" style="margin-left:10px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" style="background:none;border:none;color:var(--red);cursor:pointer;padding:0;font:inherit">Mark read</button>
+    </form>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+<div class="pagination">
+  {% if page > 1 %}<a href="{{ url_for('notifications', page=page-1) }}">← Prev</a>{% endif %}
+  <span class="current">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a href="{{ url_for('notifications', page=page+1) }}">Next →</a>{% endif %}
+</div>
+{% else %}
+<div class="card"><div class="empty"><strong>No notifications</strong>Dispatch alerts and assignments will appear here.</div></div>
+{% endif %}
+{% endblock %}

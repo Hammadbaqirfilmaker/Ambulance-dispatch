@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}{{ inc.ref }} — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ inc.ref }} <span class="pill {{ inc.priority }}">{{ inc.priority }}</span> <span class="pill {{ inc.status }}">{{ STATUS_LABELS[inc.status] }}</span></h1>
+  <p>{{ inc.incident_type }} · {{ inc.patients }} patient{{ 's' if inc.patients != 1 }} · reported {{ inc.reported_at }}{% if inc.reporter_name %} by {{ inc.reporter_name }}{% endif %}</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn secondary" href="{{ url_for('incidents') }}">← All incidents</a>
+    {% if user.role in ('super_admin','admin','dispatcher') and inc.status not in ('completed','cancelled') %}
+    <a class="btn secondary" href="{{ url_for('incident_edit', incident_id=inc.id) }}">Edit</a>{% endif %}
+    {% if user.role in ('super_admin','admin') and inc.status not in ('dispatched','on_scene','en_route') %}
+    <form class="inline" method="post" action="{{ url_for('incident_delete', incident_id=inc.id) }}" onsubmit="return confirm('Delete {{ inc.ref }}? This cannot be undone.')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn danger" type="submit">Delete</button>
+    </form>{% endif %}
+  </div>
+</div>
+
+<div class="steps">
+  {% set order = {'reported':0,'dispatched':1,'on_scene':2,'en_route':3,'completed':4} %}
+  {% set cur = order.get(inc.status, -1) %}
+  {% for s in STATUS_FLOW %}
+  <div class="step {% if order[s] < cur %}done{% elif s == inc.status %}current{% endif %}">{{ STATUS_LABELS[s] }}</div>
+  {% endfor %}
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Incident details</h2>
+    <dl class="kv">
+      <dt>Caller</dt><dd>{{ inc.caller_name }} · {{ inc.caller_phone }}</dd>
+      <dt>Location</dt><dd>{{ inc.location }}{% if inc.area %} ({{ inc.area }}){% endif %}</dd>
+      <dt>Type</dt><dd>{{ inc.incident_type }}</dd>
+      <dt>Priority</dt><dd><span class="pill {{ inc.priority }}">{{ inc.priority }}</span></dd>
+      <dt>Ambulance</dt><dd>{{ inc.amb_unit or 'Not assigned yet' }}</dd>
+      <dt>Hospital</dt><dd>{{ inc.hosp_name or 'Not assigned yet' }}</dd>
+      {% if inc.status == 'cancelled' %}<dt>Cancel reason</dt><dd>{{ inc.cancelled_reason }}</dd>{% endif %}
+    </dl>
+    <p style="margin-top:12px">{{ inc.description }}</p>
+    {% if crew %}<h3>Crew on board</h3><ul>{% for c in crew %}<li>{{ c.name }} — {{ c.role }} ({{ c.phone }})</li>{% endfor %}</ul>{% endif %}
+    <h3>Response times</h3>
+    <dl class="kv">
+      <dt>Dispatch</dt><dd>{{ fmt_mins(times.dispatch) }}</dd>
+      <dt>Arrival on scene</dt><dd>{{ fmt_mins(times.arrival) }}</dd>
+      <dt>Transport</dt><dd>{{ fmt_mins(times.transport) }}</dd>
+      <dt>Total (reported → done)</dt><dd><strong>{{ fmt_mins(times.total) }}</strong></dd>
+    </dl>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Timeline</h2>
+      <ul class="timeline">
+        {% for t in timeline %}
+        <li><strong>{{ STATUS_LABELS.get(t.status, t.status) }}</strong> — {{ t.note }}<br>
+        <span class="t-time">{{ t.actor_name or 'System' }} · {{ t.created_at }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% if can_act and inc.status not in ('completed','cancelled') %}
+    <div class="card">
+      <h2>Advance workflow</h2>
+      {% if inc.status == 'reported' %}
+        <p class="muted">Dispatch an available unit to move this incident forward.</p>
+        <form method="post" action="{{ url_for('incident_dispatch', incident_id=inc.id) }}" class="form" style="max-width:none">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label>Ambulance *<select name="ambulance_id" required>
+            <option value="">— choose an available unit —</option>
+            {% for a in ambulances %}<option value="{{ a.id }}">{{ a.unit_number }} · {{ a.vehicle_type }} · {{ a.base_station }}</option>{% endfor %}
+          </select></label>
+          <label>Receiving hospital<select name="hospital_id">
+            <option value="">— decide later —</option>
+            {% for h in hospitals %}<option value="{{ h.id }}">{{ h.name }} ({{ h.available_beds }} beds, ER {{ h.er_status }})</option>{% endfor %}
+          </select></label>
+          <button class="btn" type="submit">Dispatch unit</button>
+        </form>
+      {% else %}
+        {% set nxt = {'dispatched':'on_scene','on_scene':'en_route','en_route':'completed'}.get(inc.status) %}
+        <form class="inline-form" method="post" action="{{ url_for('incident_status', incident_id=inc.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="target" value="{{ nxt }}">
+          <button class="btn" type="submit">Mark {{ STATUS_LABELS[nxt] }}</button>
+        </form>
+      {% endif %}
+      <form class="inline-form" method="post" action="{{ url_for('incident_status', incident_id=inc.id) }}" style="margin-left:8px" onsubmit="return confirm('Cancel this incident?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="target" value="cancel">
+        <input name="reason" placeholder="Cancel reason" maxlength="200" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)">
+        <button class="btn danger" type="submit">Cancel incident</button>
+      </form>
+    </div>
+    {% endif %}
+    <div class="card">
+      <h2>Attachments</h2>
+      {% if attachments %}<ul>{% for a in attachments %}
+        <li><a href="{{ url_for('uploaded_file', filename=a.stored_name) }}">{{ a.filename }}</a> <span class="muted small">· {{ a.created_at }}</span></li>
+      {% endfor %}</ul>{% else %}<p class="muted">No files attached yet.</p>{% endif %}
+      {% if can_act and inc.status not in ('completed','cancelled') %}
+      <form method="post" action="{{ url_for('incident_upload', incident_id=inc.id) }}" enctype="multipart/form-data" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="file" name="file" accept=".jpg,.jpeg,.png,.webp,.pdf" required>
+        <button class="btn secondary small" type="submit">Upload</button>
+      </form>
+      <p class="muted small">JPG, PNG, WebP or PDF, max 5 MB.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

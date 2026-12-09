@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}RapidResponse EMS{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>
+    (function(){try{var t=localStorage.getItem('rr-theme');if(t){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();
+  </script>
+</head>
+<body>
+{% if user %}
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('dashboard') }}">
+      <span class="brand-mark">✚</span>
+      <span><strong>RapidResponse</strong><small>EMS · Dispatch Control</small></span>
+    </a>
+    <nav class="side-nav">
+      <span class="nav-section">Command</span>
+      <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint=='dashboard' %}active{% endif %}"><span class="ico">▦</span> Dashboard</a>
+      <a href="{{ url_for('incidents') }}" class="{% if request.endpoint in ('incidents','incident_detail','incident_new','incident_edit') %}active{% endif %}"><span class="ico">⚠</span> Incidents</a>
+      <a href="{{ url_for('fleet') }}" class="{% if request.endpoint and request.endpoint.startswith('fleet') %}active{% endif %}"><span class="ico">🚑</span> Fleet</a>
+      <a href="{{ url_for('hospitals') }}" class="{% if request.endpoint and request.endpoint.startswith('hospital') %}active{% endif %}"><span class="ico">🏥</span> Hospitals</a>
+      {% if user.role in ('super_admin','admin','dispatcher') %}
+      <a href="{{ url_for('staff_list') }}" class="{% if request.endpoint and request.endpoint.startswith('staff') %}active{% endif %}"><span class="ico">👥</span> Crews &amp; Staff</a>
+      {% endif %}
+      <span class="nav-section">Insight</span>
+      <a href="{{ url_for('analytics') }}" class="{% if request.endpoint=='analytics' %}active{% endif %}"><span class="ico">📊</span> Analytics</a>
+      <a href="{{ url_for('reports') }}" class="{% if request.endpoint and request.endpoint.startswith('report') %}active{% endif %}"><span class="ico">📄</span> Reports</a>
+      <a href="{{ url_for('notifications') }}" class="{% if request.endpoint and request.endpoint.startswith('notif') %}active{% endif %}"><span class="ico">🔔</span> Notifications {% if unread_notifs %}<span class="badge">{{ unread_notifs }}</span>{% endif %}</a>
+      <span class="nav-section">System</span>
+      {% if user.role in ('super_admin','admin') %}
+      <a href="{{ url_for('audit_log') }}" class="{% if request.endpoint=='audit_log' %}active{% endif %}"><span class="ico">📋</span> Audit Log</a>
+      <a href="{{ url_for('admin_users') }}" class="{% if request.endpoint and request.endpoint.startswith('admin_user') %}active{% endif %}"><span class="ico">👤</span> Users</a>
+      <a href="{{ url_for('settings') }}" class="{% if request.endpoint=='settings' %}active{% endif %}"><span class="ico">⚙</span> Settings</a>
+      {% endif %}
+      <a href="{{ url_for('profile') }}" class="{% if request.endpoint=='profile' %}active{% endif %}"><span class="ico">◉</span> My Profile</a>
+    </nav>
+    <div class="side-foot">
+      <div class="emergency-card">
+        <span>Emergency line</span>
+        <strong>{{ emergency_number }}</strong>
+      </div>
+      <a class="logout-link" href="{{ url_for('logout') }}">Log out</a>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')" aria-label="Menu">☰</button>
+      <form class="top-search" action="{{ url_for('global_search') }}" method="get">
+        <input type="search" name="q" placeholder="Search incidents, units, hospitals, staff…" value="{{ request.args.get('q','') }}">
+      </form>
+      <div class="top-actions">
+        <button class="theme-btn" id="themeToggle" title="Toggle dark / light mode" aria-label="Toggle theme">◐</button>
+        <a class="bell" href="{{ url_for('notifications') }}" title="Notifications">🔔{% if unread_notifs %}<span class="badge">{{ unread_notifs }}</span>{% endif %}</a>
+        {% if user.role in ('super_admin','admin','dispatcher') %}<a class="new-incident-btn" href="{{ url_for('incident_new') }}">+ New Incident</a>{% endif %}
+        <span class="user-chip"><span class="avatar">{{ user.name[0] }}</span><span><strong>{{ user.name }}</strong><small>{{ ROLE_LABELS[user.role] }}</small></span></span>
+      </div>
+    </header>
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+          <div class="flash {{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="page-foot">{{ service_name }} · Ambulance Dispatch &amp; Emergency Response · Port 5001</footer>
+  </div>
+</div>
+{% else %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}<div class="flash {{ cat }} flash-float">{{ msg }}</div>{% endfor %}
+  {% endwith %}
+  {% block public %}{% endblock %}
+{% endif %}
+<script>
+  document.getElementById('themeToggle')?.addEventListener('click', function(){
+    var h = document.documentElement;
+    var next = h.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    h.setAttribute('data-theme', next);
+    try{ localStorage.setItem('rr-theme', next); }catch(e){}
+  });
+</script>
+</body>
+</html>

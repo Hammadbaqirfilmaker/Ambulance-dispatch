@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Fleet — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Ambulance fleet</h1><p>{{ total }} unit{{ 's' if total != 1 }} · availability, type &amp; base station</p></div>
+  {% if user.role in ('super_admin','admin') %}<a class="btn" href="{{ url_for('fleet_new') }}">+ Add ambulance</a>{% endif %}
+</div>
+<form class="filters" method="get">
+  <input class="search-box" type="search" name="q" placeholder="Search unit, model, plate, station…" value="{{ q }}">
+  <select name="status"><option value="">All statuses</option>{% for s in AMB_STATUSES %}<option value="{{ s }}" {% if status==s %}selected{% endif %}>{{ s.replace('_',' ') }}</option>{% endfor %}</select>
+  <select name="type"><option value="">All types</option>{% for t in ['BLS','ALS','ICU','Neonatal','Bike'] %}<option value="{{ t }}" {% if vtype==t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  <select name="sort"><option value="unit_number" {% if sort=='unit_number' %}selected{% endif %}>Unit</option><option value="status" {% if sort=='status' %}selected{% endif %}>Status</option><option value="vehicle_type" {% if sort=='vehicle_type' %}selected{% endif %}>Type</option><option value="odometer_km" {% if sort=='odometer_km' %}selected{% endif %}>Odometer</option></select>
+  <select name="dir"><option value="asc" {% if direction=='asc' %}selected{% endif %}>↑ Asc</option><option value="desc" {% if direction=='desc' %}selected{% endif %}>↓ Desc</option></select>
+  <button class="btn secondary" type="submit">Filter</button>
+  {% if q or status or vtype %}<a class="btn ghost small" href="{{ url_for('fleet') }}">Clear</a>{% endif %}
+</form>
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Unit</th><th>Type</th><th>Vehicle</th><th>Plate</th><th>Base station</th><th>Odometer</th><th>Status</th><th>Crew</th><th>Active</th><th></th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td><strong>{{ r.unit_number }}</strong></td><td>{{ r.vehicle_type }}</td><td>{{ r.make_model }}</td>
+    <td>{{ r.plate_number }}</td><td>{{ r.base_station }}</td><td>{{ "{:,}".format(r.odometer_km) }} km</td>
+    <td><span class="pill {{ r.status }}">{{ r.status.replace('_',' ') }}</span></td>
+    <td>{{ r.crew_n }}</td><td>{{ r.active_n }}</td>
+    <td><a href="{{ url_for('fleet_detail', amb_id=r.id) }}">Open →</a></td></tr>{% endfor %}
+  </tbody></table></div>
+<div class="pagination">
+  {% if page > 1 %}<a href="{{ url_for('fleet', page=page-1, q=q, status=status, type=vtype, sort=sort, dir=direction) }}">← Prev</a>{% endif %}
+  <span class="current">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a href="{{ url_for('fleet', page=page+1, q=q, status=status, type=vtype, sort=sort, dir=direction) }}">Next →</a>{% endif %}
+</div>
+{% else %}
+<div class="card"><div class="empty"><strong>No units match</strong>Try a different search or filter.</div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,31 @@
+# Python / Flask
+__pycache__/
+*.pyc
+*.pyo
+
+# Local virtual environment (rebuild with: python3 -m venv venv && pip install -r requirements.txt)
+venv/
+
+# SQLite database — NEVER commit. Recreated from schema.sql + demo data
+# by `python3 seed.py` (seed.py deletes any existing .db first).
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# App-generated secret key (created on first start if AMBULANCE_SECRET_KEY
+# is not set; perms 0600). Each deployment must have its own.
+.secret_key
+
+# User-uploaded incident attachments
+uploads/
+
+# Vendored wheelhouse for offline Docker builds (built by
+# `python3 -m pip wheel -w vendor -r requirements.txt`);
+# never committed — see the Dockerfile.
+vendor/
+
+# Smoke-test output (curl -o smoke.html / build-and-smoke.sh)
+# — build artifact, never committed.
+smoke-*.html
+smoke.html

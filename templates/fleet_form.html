@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ amb.unit_number if amb else 'Add ambulance' }} — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{% if amb %}Edit {{ amb.unit_number }}{% else %}Add an ambulance{% endif %}</h1><p>Fleet record — unit, type, station and service history.</p></div>
+  <a class="btn secondary" href="{{ url_for('fleet_detail', amb_id=amb.id) if amb else url_for('fleet') }}">← Back</a>
+</div>
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+<form method="post" class="form card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if not amb %}<label>Unit number *<input name="unit_number" required maxlength="20" value="{{ form.unit_number or '' }}" placeholder="AMB-107"></label>{% endif %}
+  <div class="row">
+    <label>Vehicle type *<select name="vehicle_type">{% for t in ['BLS','ALS','ICU','Neonatal','Bike'] %}<option value="{{ t }}" {% if form.vehicle_type==t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+    <label>Plate number<input name="plate_number" maxlength="20" value="{{ form.plate_number or '' }}" placeholder="LEA-107"></label>
+  </div>
+  <label>Make / model<input name="make_model" maxlength="100" value="{{ form.make_model or '' }}" placeholder="Toyota Hiace — ALS"></label>
+  <div class="row">
+    <label>Base station<input name="base_station" maxlength="100" value="{{ form.base_station or '' }}" placeholder="Gulberg Station"></label>
+    <label>Odometer (km)<input type="number" name="odometer_km" min="0" value="{{ form.odometer_km or 0 }}"></label>
+  </div>
+  <label>Last service date<input name="last_service" maxlength="10" value="{{ form.last_service or '' }}" placeholder="2026-11-15"></label>
+  {% if amb %}<label>Notes<textarea name="notes" rows="3" maxlength="500">{{ form.notes or '' }}</textarea></label>{% endif %}
+  <button class="btn" type="submit">{% if amb %}Save changes{% else %}Add ambulance{% endif %}</button>
+</form>
+{% endblock %}

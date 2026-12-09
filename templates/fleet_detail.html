@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ amb.unit_number }} — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ amb.unit_number }} <span class="pill {{ amb.status }}">{{ amb.status.replace('_',' ') }}</span></h1>
+  <p>{{ amb.vehicle_type }} · {{ amb.make_model }} · {{ amb.base_station }}</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn secondary" href="{{ url_for('fleet') }}">← Fleet</a>
+    {% if user.role in ('super_admin','admin') %}
+    <a class="btn secondary" href="{{ url_for('fleet_edit', amb_id=amb.id) }}">Edit</a>
+    <form class="inline" method="post" action="{{ url_for('fleet_delete', amb_id=amb.id) }}" onsubmit="return confirm('Delete {{ amb.unit_number }}?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn danger" type="submit">Delete</button>
+    </form>{% endif %}
+  </div>
+</div>
+<div class="grid-2">
+  <div class="card">
+    <h2>Unit details</h2>
+    <dl class="kv">
+      <dt>Unit</dt><dd>{{ amb.unit_number }}</dd>
+      <dt>Type</dt><dd>{{ amb.vehicle_type }}</dd>
+      <dt>Vehicle</dt><dd>{{ amb.make_model or '—' }}</dd>
+      <dt>Plate</dt><dd>{{ amb.plate_number or '—' }}</dd>
+      <dt>Base station</dt><dd>{{ amb.base_station or '—' }}</dd>
+      <dt>Odometer</dt><dd>{{ "{:,}".format(amb.odometer_km) }} km</dd>
+      <dt>Last service</dt><dd>{{ amb.last_service or '—' }}</dd>
+      <dt>Notes</dt><dd>{{ amb.notes or '—' }}</dd>
+    </dl>
+    {% if user.role in ('super_admin','admin','dispatcher') %}
+    <h2>Change status</h2>
+    <form class="inline-form" method="post" action="{{ url_for('fleet_status', amb_id=amb.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <select name="status" style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)">
+        {% for s in AMB_STATUSES %}<option value="{{ s }}" {% if amb.status==s %}selected{% endif %}>{{ s.replace('_',' ') }}</option>{% endfor %}
+      </select>
+      <button class="btn" type="submit">Update status</button>
+    </form>
+    {% endif %}
+  </div>
+  <div>
+    <div class="card"><h2>Crew assigned</h2>
+      {% if crew %}<ul>{% for c in crew %}<li>{{ c.name }} — {{ c.role }} · {{ c.phone }} · {{ c.status.replace('_',' ') }}</li>{% endfor %}</ul>
+      {% else %}<div class="empty"><strong>No crew assigned</strong>Add crew from the Staff page.</div>{% endif %}
+    </div>
+    <div class="card"><h2>Recent incidents</h2>
+      {% if history %}<table><thead><tr><th>Ref</th><th>Type</th><th>Status</th><th>Reported</th></tr></thead><tbody>
+      {% for h in history %}<tr><td><a href="{{ url_for('incident_detail', incident_id=h.id) }}">{{ h.ref }}</a></td><td>{{ h.incident_type }}</td><td><span class="pill {{ h.status }}">{{ STATUS_LABELS[h.status] }}</span></td><td>{{ h.reported_at }}</td></tr>{% endfor %}
+      </tbody></table>{% else %}<div class="empty"><strong>No incidents yet</strong>This unit has not been dispatched.</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

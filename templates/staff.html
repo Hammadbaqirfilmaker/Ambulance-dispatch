@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Crews &amp; Staff — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Paramedics, drivers &amp; crews</h1><p>{{ total }} staff member{{ 's' if total != 1 }} · role, licence &amp; assigned unit</p></div>
+  {% if user.role in ('super_admin','admin') %}<a class="btn" href="{{ url_for('staff_new') }}">+ Add staff</a>{% endif %}
+</div>
+<form class="filters" method="get">
+  <input class="search-box" type="search" name="q" placeholder="Search name, licence, certification…" value="{{ q }}">
+  <select name="role"><option value="">All roles</option>{% for r in ['paramedic','driver','emt','doctor'] %}<option value="{{ r }}" {% if role==r %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+  <select name="status"><option value="">All statuses</option>{% for s in ['on_duty','off_duty','on_leave'] %}<option value="{{ s }}" {% if status==s %}selected{% endif %}>{{ s.replace('_',' ') }}</option>{% endfor %}</select>
+  <select name="sort"><option value="name" {% if sort=='name' %}selected{% endif %}>Name</option><option value="role" {% if sort=='role' %}selected{% endif %}>Role</option><option value="status" {% if sort=='status' %}selected{% endif %}>Status</option></select>
+  <select name="dir"><option value="asc" {% if direction=='asc' %}selected{% endif %}>↑ Asc</option><option value="desc" {% if direction=='desc' %}selected{% endif %}>↓ Desc</option></select>
+  <button class="btn secondary" type="submit">Filter</button>
+  {% if q or role or status %}<a class="btn ghost small" href="{{ url_for('staff_list') }}">Clear</a>{% endif %}
+</form>
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Name</th><th>Role</th><th>Phone</th><th>Licence</th><th>Certification</th><th>Unit</th><th>Status</th><th>Login</th><th></th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td><strong>{{ r.name }}</strong></td><td><span class="pill {{ r.role }}">{{ r.role }}</span></td>
+    <td>{{ r.phone }}</td><td>{{ r.license_no }}</td><td>{{ r.certification }}</td>
+    <td>{{ r.amb_unit or '—' }}</td><td>{{ r.status.replace('_',' ') }}</td><td>{{ r.user_email or '—' }}</td>
+    <td style="white-space:nowrap">
+      {% if user.role in ('super_admin','admin') %}
+      <a href="{{ url_for('staff_edit', staff_id=r.id) }}">Edit</a> ·
+      <form class="inline" method="post" action="{{ url_for('staff_delete', staff_id=r.id) }}" onsubmit="return confirm('Remove {{ r.name }}?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" style="background:none;border:none;color:var(--red);cursor:pointer;padding:0;font:inherit">Delete</button>
+      </form>{% endif %}
+    </td></tr>{% endfor %}
+  </tbody></table></div>
+<div class="pagination">
+  {% if page > 1 %}<a href="{{ url_for('staff_list', page=page-1, q=q, role=role, status=status, sort=sort, dir=direction) }}">← Prev</a>{% endif %}
+  <span class="current">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a href="{{ url_for('staff_list', page=page+1, q=q, role=role, status=status, sort=sort, dir=direction) }}">Next →</a>{% endif %}
+</div>
+{% else %}
+<div class="card"><div class="empty"><strong>No staff match</strong>Try a different search or filter.</div></div>
+{% endif %}
+{% endblock %}

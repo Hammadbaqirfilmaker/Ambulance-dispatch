@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Command dashboard</h1><p>Welcome back, {{ me.name }} — {{ ROLE_LABELS[me.role] }} · {{ service_name }}</p></div>
+  {% if me.role in ('super_admin','admin','dispatcher') %}<a class="btn" href="{{ url_for('incident_new') }}">+ Report incident</a>{% endif %}
+</div>
+
+<div class="stat-grid">
+  <div class="stat red"><span>Active incidents</span><strong>{{ counts.reported + counts.dispatched + counts.on_scene + counts.en_route }}</strong><small>{{ counts.reported }} awaiting dispatch</small></div>
+  <div class="stat"><span>Completed</span><strong>{{ counts.completed }}</strong><small>of {{ total_inc }} total</small></div>
+  <div class="stat"><span>Units available</span><strong>{{ fleet.available }}</strong><small>{{ fleet.on_call }} on call · {{ fleet.maintenance }} in maintenance</small></div>
+  <div class="stat"><span>Hospital beds open</span><strong>{{ beds_avail }}</strong><small>of {{ beds_total }} total</small></div>
+  <div class="stat"><span>Awaiting dispatch</span><strong>{{ counts.reported }}</strong><small>reported, no unit assigned yet</small></div>
+</div>
+
+{% if my_incidents %}
+<div class="card">
+  <h2>{% if me.role == 'hospital_coordinator' %}Incoming to my hospital{% else %}My active assignments{% endif %}</h2>
+  {% if my_incidents %}
+  <div class="table-wrap" style="box-shadow:none;border:none"><table>
+    <thead><tr><th>Ref</th><th>Caller / Location</th><th>Type</th><th>Priority</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for r in my_incidents %}<tr>
+      <td><strong>{{ r.ref }}</strong></td><td>{{ r.caller_name }}<br><span class="muted small">{{ r.location }}</span></td>
+      <td>{{ r.incident_type }}</td><td><span class="pill {{ r.priority }}">{{ r.priority }}</span></td>
+      <td><span class="pill {{ r.status }}">{{ STATUS_LABELS[r.status] }}</span></td>
+      <td><a href="{{ url_for('incident_detail', incident_id=r.id) }}">Open →</a></td></tr>{% endfor %}
+    </tbody></table></div>
+  {% else %}<div class="empty"><strong>Nothing assigned</strong>No active incidents for you right now.</div>{% endif %}
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <div class="card"><h2>Incidents by status</h2>{{ donut|safe if donut else '<div class="empty"><strong>No incidents yet</strong>Report the first incident to see the chart.</div>' }}</div>
+  <div class="card"><h2>Incidents by type</h2>{{ bars|safe if bars else '<div class="empty"><strong>No incidents yet</strong></div>' }}</div>
+</div>
+
+<div class="card">
+  <h2>Active incidents — highest priority first</h2>
+  {% if active %}
+  <div class="table-wrap" style="box-shadow:none;border:none"><table>
+    <thead><tr><th>Ref</th><th>Caller / Location</th><th>Type</th><th>Priority</th><th>Status</th><th>Unit</th><th>Hospital</th><th>Reported</th><th></th></tr></thead>
+    <tbody>{% for r in active %}<tr>
+      <td><strong>{{ r.ref }}</strong></td><td>{{ r.caller_name }}<br><span class="muted small">{{ r.location }}</span></td>
+      <td>{{ r.incident_type }}</td><td><span class="pill {{ r.priority }}">{{ r.priority }}</span></td>
+      <td><span class="pill {{ r.status }}">{{ STATUS_LABELS[r.status] }}</span></td>
+      <td>{{ r.amb_unit or '—' }}</td><td>{{ r.hosp_name or '—' }}</td><td>{{ r.reported_at }}</td>
+      <td><a href="{{ url_for('incident_detail', incident_id=r.id) }}">Open →</a></td></tr>{% endfor %}
+    </tbody></table></div>
+  {% else %}<div class="empty"><strong>All clear</strong>No active incidents right now.</div>{% endif %}
+</div>
+
+<div class="grid-2">
+  <div class="card"><h2>Average response times (minutes)</h2>
+    <div class="table-wrap" style="box-shadow:none;border:none">
+    <table><thead><tr><th>Priority</th><th>Dispatch</th><th>Arrival</th><th>Total</th><th>Cases</th></tr></thead><tbody>
+    {% for prio in PRIORITIES %}<tr><td><span class="pill {{ prio }}">{{ prio }}</span></td>
+      <td>{{ stats[prio].dispatch if stats[prio].dispatch is not none else '—' }}</td>
+      <td>{{ stats[prio].arrival if stats[prio].arrival is not none else '—' }}</td>
+      <td>{{ stats[prio].total if stats[prio].total is not none else '—' }}</td>
+      <td>{{ stats[prio].n }}</td></tr>{% endfor %}
+    </tbody></table>
+    </div>
+    <p class="muted small">Computed from real incident timestamps in the database.</p>
+  </div>
+  <div class="card"><h2>Recent activity</h2>
+    {% if feed %}<ul class="feed">{% for f in feed %}
+      <li><strong>{{ f.action }}</strong> — {{ f.detail }}<br><span class="t">{{ f.user_email }} · {{ f.created_at }}</span></li>
+    {% endfor %}</ul>{% else %}<div class="empty"><strong>No activity yet</strong></div>{% endif %}
+    <p><a href="{{ url_for('analytics') }}">Full analytics →</a></p>
+  </div>
+</div>
+{% endblock %}

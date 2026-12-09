@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Audit log — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Audit log</h1><p>{{ total }} recorded action{{ 's' if total != 1 }} · who did what, and when</p></div></div>
+<form class="filters" method="get">
+  <input class="search-box" type="search" name="q" placeholder="Search action, user, entity, detail…" value="{{ q }}">
+  <button class="btn secondary" type="submit">Search</button>
+  {% if q %}<a class="btn ghost small" href="{{ url_for('audit_log') }}">Clear</a>{% endif %}
+</form>
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Detail</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td>{{ r.created_at }}</td><td>{{ r.user_email }}</td><td><strong>{{ r.action }}</strong></td>
+    <td>{{ r.entity }}{% if r.entity_id %} #{{ r.entity_id }}{% endif %}</td><td>{{ r.detail }}</td></tr>{% endfor %}
+  </tbody></table></div>
+<div class="pagination">
+  {% if page > 1 %}<a href="{{ url_for('audit_log', page=page-1, q=q) }}">← Prev</a>{% endif %}
+  <span class="current">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a href="{{ url_for('audit_log', page=page+1, q=q) }}">Next →</a>{% endif %}
+</div>
+{% else %}
+<div class="card"><div class="empty"><strong>No audit entries match</strong>Actions are logged automatically as staff use the system.</div></div>
+{% endif %}
+{% endblock %}

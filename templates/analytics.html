@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Analytics — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Response-time analytics</h1><p>Every figure below is computed live from incident timestamps in the database.</p></div></div>
+<div class="grid-2">
+  <div class="card"><h2>Average response times by priority (minutes)</h2>
+    <div class="table-wrap" style="box-shadow:none;border:none">
+    <table><thead><tr><th>Priority</th><th>Dispatch</th><th>Arrival</th><th>Total</th><th>Cases</th></tr></thead><tbody>
+    {% for prio in PRIORITIES %}<tr><td><span class="pill {{ prio }}">{{ prio }}</span></td>
+      <td>{{ stats[prio].dispatch if stats[prio].dispatch is not none else '—' }}</td>
+      <td>{{ stats[prio].arrival if stats[prio].arrival is not none else '—' }}</td>
+      <td>{{ stats[prio].total if stats[prio].total is not none else '—' }}</td>
+      <td>{{ stats[prio].n }}</td></tr>{% endfor %}
+    </tbody></table>
+    </div>
+    <p class="muted small">Dispatch = reported → dispatched · Arrival = dispatched → on scene · Total = reported → completed.</p>
+  </div>
+  <div class="card"><h2>Incidents by status</h2>{{ donut|safe if donut else '<div class="empty"><strong>No data yet</strong></div>' }}</div>
+</div>
+<div class="grid-2">
+  <div class="card"><h2>Incidents by type</h2>{{ bars_type|safe }}</div>
+  <div class="card"><h2>Average dispatch time by priority (min)</h2>{{ bars_resp|safe if bars_resp else '<div class="empty"><strong>No timed incidents yet</strong></div>' }}</div>
+</div>
+<div class="grid-2">
+  <div class="card"><h2>Completed transports by hospital</h2>{{ bars_hosp|safe if bars_hosp else '<div class="empty"><strong>No completed transports yet</strong></div>' }}</div>
+  <div class="card"><h2>Incidents by area</h2>{{ bars_area|safe if bars_area else '<div class="empty"><strong>No area data yet</strong></div>' }}</div>
+</div>
+<div class="grid-2">
+  <div class="card"><h2>Incidents per ambulance</h2>
+    {% if by_amb %}<table><thead><tr><th>Unit</th><th>Incidents</th></tr></thead><tbody>
+    {% for r in by_amb %}<tr><td><strong>{{ r.unit_number }}</strong></td><td>{{ r.n }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<div class="empty"><strong>No dispatches yet</strong></div>{% endif %}
+  </div>
+  <div class="card"><h2>Fleet utilisation</h2>
+    <table><thead><tr><th>Status</th><th>Units</th></tr></thead><tbody>
+    {% for r in fleet_use %}<tr><td><span class="pill {{ r.status }}">{{ r.status.replace('_',' ') }}</span></td><td>{{ r.n }}</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+</div>
+{% endblock %}

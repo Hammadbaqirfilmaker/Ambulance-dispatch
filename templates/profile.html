@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}My profile — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My profile</h1><p>{{ me.name }} · {{ ROLE_LABELS[me.role] }} · {{ me.email }}</p></div></div>
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+<div class="grid-2">
+  <form method="post" class="form card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Full name<input name="name" required maxlength="100" value="{{ me.name }}"></label>
+    <label>Phone<input name="phone" maxlength="20" value="{{ me.phone or '' }}"></label>
+    <label>Email (cannot be changed)<input value="{{ me.email }}" disabled></label>
+    <button class="btn" type="submit">Save profile</button>
+  </form>
+  <form method="post" class="form card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <h2 style="margin-top:0">Change password</h2>
+    <label>Current password<input type="password" name="current_password" required></label>
+    <label>New password (min 8 characters)<input type="password" name="new_password" required minlength="8"></label>
+    <input type="hidden" name="name" value="{{ me.name }}">
+    <button class="btn" type="submit">Change password</button>
+    <p class="muted small">Leave both password fields blank in the left form to keep your current password — use this form to change it.</p>
+  </form>
+</div>
+{% endblock %}

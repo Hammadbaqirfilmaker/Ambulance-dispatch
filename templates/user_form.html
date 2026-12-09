@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Add user — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Add a user</h1><p>Super Admin only — create a staff login with a role.</p></div>
+<a class="btn secondary" href="{{ url_for('admin_users') }}">← Users</a></div>
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+<form method="post" class="form card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Full name *<input name="name" required maxlength="100" value="{{ form.name or '' }}"></label>
+  <label>Email *<input type="email" name="email" required maxlength="120" value="{{ form.email or '' }}" placeholder="name@ambulance.local"></label>
+  <div class="row">
+    <label>Role *<select name="role">{% for r in ROLES %}<option value="{{ r }}" {% if form.role==r %}selected{% endif %}>{{ ROLE_LABELS[r] }}</option>{% endfor %}</select></label>
+    <label>Phone<input name="phone" maxlength="20" value="{{ form.phone or '' }}"></label>
+  </div>
+  <label>Hospital (for Hospital Coordinator)<select name="hospital_id">
+    <option value="">— none —</option>
+    {% for h in hospitals %}<option value="{{ h.id }}" {% if form.hospital_id==h.id %}selected{% endif %}>{{ h.name }}</option>{% endfor %}
+  </select></label>
+  <label>Password * (min 8 characters)<input type="password" name="password" required minlength="8"></label>
+  <button class="btn" type="submit">Create user</button>
+</form>
+{% endblock %}

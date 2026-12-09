@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ member.name if member else 'Add staff' }} — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{% if member %}Edit {{ member.name }}{% else %}Add crew / staff{% endif %}</h1><p>Paramedic, driver, EMT or doctor — licence, certification and unit.</p></div>
+  <a class="btn secondary" href="{{ url_for('staff_list') }}">← Staff list</a>
+</div>
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+<form method="post" class="form card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="row">
+    <label>Name *<input name="name" required maxlength="100" value="{{ form.name or '' }}"></label>
+    <label>Role *<select name="role">{% for r in ['paramedic','driver','emt','doctor'] %}<option value="{{ r }}" {% if form.role==r %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+  </div>
+  <div class="row">
+    <label>Phone<input name="phone" maxlength="20" value="{{ form.phone or '' }}"></label>
+    <label>Licence no.<input name="license_no" maxlength="50" value="{{ form.license_no or '' }}"></label>
+  </div>
+  <label>Certification<input name="certification" maxlength="200" value="{{ form.certification or '' }}" placeholder="ALS, PHTLS…"></label>
+  <div class="row">
+    <label>Assigned ambulance<select name="ambulance_id">
+      <option value="">— none —</option>
+      {% for a in ambulances %}<option value="{{ a.id }}" {% if form.ambulance_id==a.id %}selected{% endif %}>{{ a.unit_number }} · {{ a.vehicle_type }}</option>{% endfor %}
+    </select></label>
+    <label>Login account (optional)<select name="user_id">
+      <option value="">— no login —</option>
+      {% for u in users %}<option value="{{ u.id }}" {% if form.user_id==u.id %}selected{% endif %}>{{ u.name }} ({{ u.email }})</option>{% endfor %}
+    </select><span class="hint">Links this person to a Paramedic / Driver login.</span></label>
+  </div>
+  <label>Status<select name="status">{% for s in ['on_duty','off_duty','on_leave'] %}<option value="{{ s }}" {% if form.status==s %}selected{% endif %}>{{ s.replace('_',' ') }}</option>{% endfor %}</select></label>
+  <button class="btn" type="submit">{% if member %}Save changes{% else %}Add staff{% endif %}</button>
+</form>
+{% endblock %}

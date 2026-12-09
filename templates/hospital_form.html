@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ hosp.name if hosp else 'Add hospital' }} — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{% if hosp %}{% if own_only %}Update capacity — {{ hosp.name }}{% else %}Edit {{ hosp.name }}{% endif %}{% else %}Add a hospital{% endif %}</h1>
+  <p>{% if own_only %}As hospital coordinator you update beds and ER status for your own hospital only.{% else %}Receiving hospital record — beds, ICU and ER status.{% endif %}</p></div>
+  <a class="btn secondary" href="{{ url_for('hospital_detail', hosp_id=hosp.id) if hosp else url_for('hospitals') }}">← Back</a>
+</div>
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+<form method="post" class="form card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if not own_only %}
+  <label>Hospital name *<input name="name" required maxlength="150" value="{{ form.name or '' }}" placeholder="City General Hospital"></label>
+  <label>Address<input name="address" maxlength="200" value="{{ form.address or '' }}"></label>
+  <div class="row">
+    <label>Phone<input name="phone" maxlength="20" value="{{ form.phone or '' }}"></label>
+    <label>ER phone<input name="er_phone" maxlength="20" value="{{ form.er_phone or '' }}"></label>
+  </div>
+  {% endif %}
+  <div class="row">
+    {% if not own_only %}<label>Total beds<input type="number" name="total_beds" min="0" value="{{ form.total_beds if form.total_beds is not none else 0 }}"></label>{% endif %}
+    <label>Available beds *<input type="number" name="available_beds" min="0" value="{{ form.available_beds if form.available_beds is not none else 0 }}"></label>
+    <label>ICU beds<input type="number" name="icu_beds" min="0" value="{{ form.icu_beds if form.icu_beds is not none else 0 }}"></label>
+  </div>
+  <label>ER status *<select name="er_status">{% for s in ER_STATUSES %}<option value="{{ s }}" {% if form.er_status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+  {% if not own_only %}<label>Specialties<input name="specialties" maxlength="200" value="{{ form.specialties or '' }}" placeholder="Trauma, Cardiology, ICU"></label>{% endif %}
+  <button class="btn" type="submit">{% if hosp %}Save changes{% else %}Add hospital{% endif %}</button>
+</form>
+{% endblock %}

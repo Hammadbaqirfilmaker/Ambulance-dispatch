@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }} — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="card" style="text-align:center;padding:48px 20px">
+  <h1 style="font-size:3rem;color:var(--red)">{{ code }}</h1>
+  <p class="muted">{{ message }}</p>
+  <a class="btn" href="{{ url_for('dashboard') if user else url_for('index') }}">Back to safety</a>
+</div>
+{% endblock %}
+{% block public %}
+<div class="auth-wrap"><div class="auth-card" style="text-align:center">
+  <h1 style="font-size:3rem;color:var(--red)">{{ code }}</h1>
+  <p class="muted">{{ message }}</p>
+  <a class="btn" href="{{ url_for('index') }}">Back to home</a>
+</div></div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Hospitals — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Hospitals</h1><p>{{ total }} receiving hospital{{ 's' if total != 1 }} · live bed capacity &amp; ER status</p></div>
+  {% if user.role in ('super_admin','admin') %}<a class="btn" href="{{ url_for('hospital_new') }}">+ Add hospital</a>{% endif %}
+</div>
+<form class="filters" method="get">
+  <input class="search-box" type="search" name="q" placeholder="Search name, address, specialty…" value="{{ q }}">
+  <select name="er"><option value="">All ER statuses</option>{% for s in ER_STATUSES %}<option value="{{ s }}" {% if er==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+  <select name="sort"><option value="name" {% if sort=='name' %}selected{% endif %}>Name</option><option value="available_beds" {% if sort=='available_beds' %}selected{% endif %}>Beds available</option><option value="er_status" {% if sort=='er_status' %}selected{% endif %}>ER status</option><option value="total_beds" {% if sort=='total_beds' %}selected{% endif %}>Total beds</option></select>
+  <select name="dir"><option value="asc" {% if direction=='asc' %}selected{% endif %}>↑ Asc</option><option value="desc" {% if direction=='desc' %}selected{% endif %}>↓ Desc</option></select>
+  <button class="btn secondary" type="submit">Filter</button>
+  {% if q or er %}<a class="btn ghost small" href="{{ url_for('hospitals') }}">Clear</a>{% endif %}
+</form>
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Hospital</th><th>Address</th><th>Phone / ER</th><th>Beds available</th><th>ICU</th><th>ER status</th><th>Incoming</th><th></th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td><strong>{{ r.name }}</strong><br><span class="muted small">{{ r.specialties }}</span></td>
+    <td>{{ r.address }}</td><td>{{ r.phone }}<br><span class="muted small">ER: {{ r.er_phone }}</span></td>
+    <td><strong>{{ r.available_beds }}</strong> / {{ r.total_beds }}</td><td>{{ r.icu_beds }}</td>
+    <td><span class="pill {{ r.er_status }}">{{ r.er_status }}</span></td><td>{{ r.incoming }}</td>
+    <td><a href="{{ url_for('hospital_detail', hosp_id=r.id) }}">Open →</a></td></tr>{% endfor %}
+  </tbody></table></div>
+<div class="pagination">
+  {% if page > 1 %}<a href="{{ url_for('hospitals', page=page-1, q=q, er=er, sort=sort, dir=direction) }}">← Prev</a>{% endif %}
+  <span class="current">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a href="{{ url_for('hospitals', page=page+1, q=q, er=er, sort=sort, dir=direction) }}">Next →</a>{% endif %}
+</div>
+{% else %}
+<div class="card"><div class="empty"><strong>No hospitals match</strong>Try a different search or filter.</div></div>
+{% endif %}
+{% endblock %}

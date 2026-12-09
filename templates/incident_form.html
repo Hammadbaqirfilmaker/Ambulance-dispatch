@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ incident.ref if incident else 'Report incident' }} — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{% if incident %}Edit {{ incident.ref }}{% else %}Report an emergency incident{% endif %}</h1>
+  <p>{% if incident %}Update the caller's details. Status is changed from the incident page.{% else %}Log the call — the response clock starts now.{% endif %}</p></div>
+  {% if incident %}<a class="btn secondary" href="{{ url_for('incident_detail', incident_id=incident.id) }}">← Back to incident</a>{% else %}<a class="btn secondary" href="{{ url_for('incidents') }}">← All incidents</a>{% endif %}
+</div>
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+<form method="post" class="form card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="row">
+    <label>Caller name *<input name="caller_name" required maxlength="100" value="{{ form.caller_name or '' }}" placeholder="Who called?"></label>
+    <label>Caller phone *<input name="caller_phone" required maxlength="20" value="{{ form.caller_phone or '' }}" placeholder="03xx-xxxxxxx"></label>
+  </div>
+  <label>Location *<input name="location" required maxlength="200" value="{{ form.location or '' }}" placeholder="Street, landmark, area — be specific"></label>
+  <div class="row">
+    <label>Area<input name="area" maxlength="100" value="{{ form.area or '' }}" placeholder="e.g. Gulberg"></label>
+    <label>Patients<input type="number" name="patients" min="1" max="50" value="{{ form.patients or 1 }}"></label>
+  </div>
+  <div class="row">
+    <label>Incident type *<select name="incident_type">{% for t in INCIDENT_TYPES %}<option value="{{ t }}" {% if form.incident_type==t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+    <label>Priority *<select name="priority">{% for p in PRIORITIES %}<option value="{{ p }}" {% if form.priority==p %}selected{% endif %}>{{ p|capitalize }}</option>{% endfor %}</select></label>
+  </div>
+  <label>Description<textarea name="description" rows="4" maxlength="1000" placeholder="What happened? Injuries, hazards, access notes…">{{ form.description or '' }}</textarea></label>
+  <button class="btn" type="submit">{% if incident %}Save changes{% else %}Report incident{% endif %}</button>
+</form>
+{% endblock %}

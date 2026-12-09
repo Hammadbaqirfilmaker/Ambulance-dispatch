@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Reports — RapidResponse EMS{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Reports</h1><p>Exportable incident reports built from live database data.</p></div></div>
+<div class="grid-2">
+  <div class="card">
+    <h2>Incident report</h2>
+    <p class="muted">{{ total }} incidents on file · {{ completed }} completed. The report includes every incident with its timestamps, dispatch / arrival / total response times, and average response times by priority.</p>
+    <p><a class="btn" href="{{ url_for('report_pdf') }}">⬇ Download PDF report</a></p>
+    <p><a class="btn secondary" href="{{ url_for('report_csv') }}">⬇ Download CSV (spreadsheet)</a></p>
+  </div>
+  <div class="card"><h2>Average response times (minutes)</h2>
+    <table><thead><tr><th>Priority</th><th>Dispatch</th><th>Arrival</th><th>Total</th><th>Cases</th></tr></thead><tbody>
+    {% for prio in PRIORITIES %}<tr><td><span class="pill {{ prio }}">{{ prio }}</span></td>
+      <td>{{ stats[prio].dispatch if stats[prio].dispatch is not none else '—' }}</td>
+      <td>{{ stats[prio].arrival if stats[prio].arrival is not none else '—' }}</td>
+      <td>{{ stats[prio].total if stats[prio].total is not none else '—' }}</td>
+      <td>{{ stats[prio].n }}</td></tr>{% endfor %}
+    </tbody></table>
+    <p><a href="{{ url_for('analytics') }}">Open full analytics →</a></p>
+  </div>
+</div>
+{% endblock %}
